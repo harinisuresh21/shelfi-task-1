@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog Post Editor</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #74ABE2, #5563DE);
+        color: #fff;
+        padding: 40px;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 28px;
+        margin-bottom: 20px;
+    }
+
+    textarea {
+        width: 90%;
+        max-width: 600px;
+        height: 150px;
+        padding: 15px;
+        border-radius: 10px;
+        border: none;
+        outline: none;
+        font-size: 16px;
+        background: #f8f8f8;
+        color: #333;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        resize: none;
+        transition: 0.3s;
+    }
+
+    textarea:focus {
+        box-shadow: 0 0 10px #fff;
+        transform: scale(1.02);
+    }
+
+    p {
+        margin-top: 10px;
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+    span {
+        font-size: 18px;
+        transition: color 0.3s ease;
+    }
+
+    #preview {
+        margin-top: 20px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        min-height: 100px;
+        width: 90%;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        font-size: 16px;
+        text-align: left;
+    }
+
+    .warning {
+        color: #ff4c4c !important; /* Red warning color */
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<h1>✍ Blog Post Editor</h1>
+<textarea id="blogInput" placeholder="Write your blog..."></textarea>
+<p>Characters: <span id="charCount">0</span>/200</p>
+<h3>Live Preview:</h3>
+<div id="preview"></div>
+
+<script>
+const blogInput = document.getElementById("blogInput");
+const charCount = document.getElementById("charCount");
+const preview = document.getElementById("preview");
+const maxChars = 200;
+
+blogInput.addEventListener("input", () => {
+    let currentLength = blogInput.value.length;
+    
+    // Update counter
+    charCount.textContent = currentLength;
+
+    // Change color if limit exceeded
+    if (currentLength > maxChars) {
+        charCount.classList.add("warning");
+    } else {
+        charCount.classList.remove("warning");
+    }
+
+    // Update live preview
+    preview.innerHTML = blogInput.value;
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>suggestion box /title>
+<style>
+  body {
+    background: #f6f8fa;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  .search-container {
+    max-width: 400px;
+    margin: 60px auto;
+    background: #fff;
+    padding: 30px 25px 20px 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 22px rgba(0,0,0,0.09);
+  }
+  .search-label {
+    font-weight: 600;
+    color: #24292f;
+    margin-bottom: 8px;
+    display: block;
+    font-size: 1.1em;
+  }
+  .search-box {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1.5px solid #e1e4e8;
+    border-radius: 8px;
+    font-size: 17px;
+    box-sizing: border-box;
+    transition: border 0.2s;
+  }
+  .search-box:focus {
+    border-color: #36c;
+    outline: none;
+  }
+  .suggestions {
+    margin: 8px 0 0 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(120,140,180,0.09);
+    overflow: hidden;
+    border: 1px solid #f0f1f4;
+  }
+  .suggestions li {
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    color: #333;
+  }
+  .suggestions li:hover, .suggestions li.active {
+    background: #e9f5ff;
+  }
+  .suggestions li.no-results {
+    color: #b5b5b5;
+    cursor: default;
+    background: #fafbfc;
+  }
+</style>
+</head>
+<body>
+
+<div class="search-container">
+  <label class="search-label" for="searchInput">🔍 Start typing for suggestions</label>
+  <input class="search-box" id="searchInput" autocomplete="off" placeholder="Type a word..." />
+  <ul class="suggestions" id="suggestions" style="display:none"></ul>
+</div>
+
+<script>
+function debounce(fn, delay) {
+  let timer = null;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  }
+}
+
+const searchInput = document.getElementById('searchInput');
+const suggestionsEl = document.getElementById('suggestions');
+
+
+async function fetchSuggestions(term) {
+  suggestionsEl.style.display = 'none';
+  if (!term.trim()) {
+    suggestionsEl.innerHTML = '';
+    return;
+  }
+  try {
+    const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(term)}`);
+    let suggestions = await res.json();
+    suggestions = suggestions.slice(0, 8); // Limit how many shown
+
+    suggestionsEl.innerHTML = (
+      suggestions.length
+        ? suggestions.map((s, i) => `<li>${s.word}</li>`).join('')
+        : `<li class="no-results">No suggestions found</li>`
+    );
+    suggestionsEl.style.display = 'block';
+  } catch (e) {
+    suggestionsEl.innerHTML = `<li class="no-results">Couldn't fetch suggestions</li>`;
+    suggestionsEl.style.display = 'block';
+  }
+}
+
+
+const debouncedFetch = debounce(e => fetchSuggestions(e.target.value), 350);
+
+searchInput.addEventListener('input', debouncedFetch);
+
+
+suggestionsEl.addEventListener('click', e => {
+  if (e.target.tagName === 'LI' && !e.target.classList.contains('no-results')) {
+    searchInput.value = e.target.textContent;
+    suggestionsEl.innerHTML = '';
+    suggestionsEl.style.display = 'none';
+  }
+});
+
+searchInput.addEventListener('keydown', e => {
+  const items = suggestionsEl.querySelectorAll('li');
+  if (!items.length) return;
+  let index = Array.from(items).findIndex(item => item.classList.contains('active'));
+  if (e.key === 'ArrowDown') {
+    if (index < items.length - 1) index++; else index = 0;
+    items.forEach(item => item.classList.remove('active'));
+    items[index].classList.add('active');
+    e.preventDefault();
+  } else if (e.key === 'ArrowUp') {
+    if (index > 0) index--; else index = items.length - 1;
+    items.forEach(item => item.classList.remove('active'));
+    items[index].classList.add('active');
+    e.preventDefault();
+  } else if (e.key === 'Enter' && index > -1) {
+    searchInput.value = items[index].textContent;
+    suggestionsEl.innerHTML = '';
+    suggestionsEl.style.display = 'none';
+    e.preventDefault();
+  }
+});
+</script>
+</body>
+</html>

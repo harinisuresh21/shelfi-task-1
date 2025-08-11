@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Form Builder</title>
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: #f3f6fb;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+    h1 {
+        color: #333;
+        margin-bottom: 10px;
+    }
+    .container {
+        background: #fff;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        width: 400px;
+    }
+    .btn-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    button {
+        background: #4A90E2;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 8px;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    button:hover {
+        background: #357ABD;
+    }
+    .form-preview {
+        padding: 10px;
+        border: 2px dashed #ccc;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        background: #fafafa;
+    }
+    input, select {
+        width: 100%;
+        padding: 8px;
+        margin: 8px 0;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    textarea {
+        width: 100%;
+        padding: 8px;
+        margin: 8px 0;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .generated-code {
+        background: #272822;
+        color: #f8f8f2;
+        padding: 10px;
+        border-radius: 8px;
+        font-family: monospace;
+        overflow-x: auto;
+        font-size: 13px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Dynamic Form Builder</h1>
+<div class="container">
+    <div class="btn-group">
+        <button onclick="addField('text')">Add Text</button>
+        <button onclick="addField('email')">Add Email</button>
+        <button onclick="addField('textarea')">Add Textarea</button>
+        <button onclick="addField('select')">Add Dropdown</button>
+    </div>
+    
+    <div class="form-preview" id="formPreview">
+        <p style="color:#777; font-style: italic;">Your form will appear here...</p>
+    </div>
+    
+    <button onclick="generateCode()">Generate HTML Code</button>
+    
+    <pre class="generated-code" id="generatedCode"></pre>
+</div>
+
+<script>
+    const formPreview = document.getElementById("formPreview");
+    const generatedCode = document.getElementById("generatedCode");
+
+    function addField(type) {
+        let field;
+        if (type === "text") {
+            field = document.createElement("input");
+            field.type = "text";
+            field.placeholder = "Enter text";
+        } else if (type === "email") {
+            field = document.createElement("input");
+            field.type = "email";
+            field.placeholder = "Enter email";
+        } else if (type === "textarea") {
+            field = document.createElement("textarea");
+            field.placeholder = "Enter your message";
+        } else if (type === "select") {
+            field = document.createElement("select");
+            ["Option 1", "Option 2", "Option 3"].forEach(optText => {
+                const opt = document.createElement("option");
+                opt.textContent = optText;
+                field.appendChild(opt);
+            });
+        }
+        formPreview.appendChild(field);
+    }
+
+    function generateCode() {
+        generatedCode.textContent = formPreview.innerHTML
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
+</script>
+
+</body>
+</html>

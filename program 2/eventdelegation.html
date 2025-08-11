@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaScript FAQ Accordion</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f8;
+        margin: 0;
+        padding: 20px;
+    }
+
+    /* FAQ container */
+    #faq {
+        max-width: 700px;
+        margin: auto;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    /* Each FAQ item */
+    .faq-item {
+        border-bottom: 1px solid #ddd;
+    }
+
+    /* Question style */
+    .faq-item h3 {
+        margin: 0;
+        padding: 15px 20px;
+        cursor: pointer;
+        background: #2d89ef;
+        color: white;
+        font-size: 18px;
+        transition: background 0.3s ease;
+    }
+
+    .faq-item h3:hover {
+        background: #1a5fb4;
+    }
+
+    /* Answer style */
+    .faq-item p {
+        margin: 0;
+        padding: 15px 20px;
+        background: #f9f9f9;
+        font-size: 16px;
+        line-height: 1.4;
+        display: none;
+        animation: fadeIn 0.3s ease forwards;
+    }
+
+    /* Animation for answer */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+</head>
+<body>
+
+<h2 style="text-align:center; margin-bottom:20px;">💡 JavaScript FAQs</h2>
+
+<div id="faq">
+  <div class="faq-item">
+    <h3>What is JavaScript used for?</h3>
+    <p>JavaScript is a programming language used primarily to add interactivity to web pages, build dynamic web applications, handle events, manipulate the DOM, and communicate with servers via APIs.</p>
+  </div>
+
+  <div class="faq-item">
+    <h3>What is the difference between var, let, and const?</h3>
+    <p>
+      - <b>var</b>: Function-scoped, can be redeclared and updated.<br>
+      - <b>let</b>: Block-scoped, can be updated but not redeclared.<br>
+      - <b>const</b>: Block-scoped, cannot be updated or redeclared (must be initialized).
+    </p>
+  </div>
+
+  <div class="faq-item">
+    <h3>What are JavaScript closures?</h3>
+    <p>A closure is a function that remembers the variables from its outer scope even after the outer function has finished executing. It is often used for data privacy and function factories.</p>
+  </div>
+
+  <div class="faq-item">
+    <h3>What is the DOM in JavaScript?</h3>
+    <p>The DOM (Document Object Model) is a programming interface that represents the HTML structure of a page. JavaScript can manipulate the DOM to update content, styles, and structure dynamically.</p>
+  </div>
+
+  <div class="faq-item">
+    <h3>What is event delegation?</h3>
+    <p>Event delegation is a technique in JavaScript where you attach a single event listener to a parent element to handle events for its child elements, using event bubbling to improve performance.</p>
+  </div>
+</div>
+
+<script>
+document.getElementById("faq").addEventListener("click", function(e) {
+  if (e.target.tagName === "H3") {
+    let answer = e.target.nextElementSibling;
+    answer.style.display = (answer.style.display === "block") ? "none" : "block";
+  }
+});
+</script>
+
+</body>
+</html>

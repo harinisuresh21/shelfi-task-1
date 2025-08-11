@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HTML5 Drag & Drop Demo</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --accent: #4a90e2;
+    --muted: #6b7280;
+    --success: #10b981;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,#eef4ff 0%,var(--bg) 100%);
+    margin: 0;
+    padding: 32px;
+    color: #111827;
+  }
+
+  h1 { text-align:center; margin-bottom:16px; color: #0f172a; }
+  .wrap {
+    display:flex;
+    gap:20px;
+    max-width: 1000px;
+    margin: 0 auto;
+    align-items: flex-start;
+  }
+
+  .column {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    flex:1;
+    box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+    min-height: 320px;
+  }
+
+  .col-title {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:12px;
+  }
+
+  .list {
+    min-height: 200px;
+    border-radius: 8px;
+    padding: 10px;
+    background: linear-gradient(180deg,#fff,#fbfdff);
+    border: 2px dashed transparent;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+
+  .list.drag-over {
+    border-color: var(--accent);
+    background: linear-gradient(180deg,#f0f7ff,#fff);
+  }
+
+  .item {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px 14px;
+    margin-bottom:8px;
+    border-radius:8px;
+    background: #fff;
+    border: 1px solid #e6edf7;
+    box-shadow: 0 3px 8px rgba(10,20,40,0.03);
+    cursor: grab;
+    user-select: none;
+  }
+
+  .item.dragging {
+    opacity: 0.45;
+    transform: scale(.995);
+    cursor: grabbing;
+  }
+
+  .placeholder {
+    height: 52px;
+    margin-bottom:8px;
+    border-radius:8px;
+    border: 2px dashed #cfe6ff;
+    background: linear-gradient(180deg,#f8fbff,#ffffff);
+  }
+
+  .meta { font-size: 13px; color: var(--muted); }
+  .btn { background: var(--accent); color: #fff; border: none; padding:6px 10px; border-radius:8px; cursor:pointer }
+  .hint { text-align:center; margin-top:12px; color:var(--muted); font-size:13px; }
+  .success { color: var(--success); font-weight:600; margin-left:8px; }
+  /* keyboard focus outline */
+  .item:focus { outline: 3px solid rgba(74,144,226,0.18); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<h1>Drag & Drop — Native HTML5 API demo</h1>
+
+<div class="wrap">
+  <div class="column">
+    <div class="col-title">
+      <strong>Available Tasks</strong>
+      <span class="meta">Drag into the Basket</span>
+    </div>
+
+    <div id="available" class="list" aria-label="Available tasks" tabindex="0">
+      <!-- items will be static in markup for demo -->
+      <div class="item" draggable="true" tabindex="0" data-id="t1">📝 Write unit tests</div>
+      <div class="item" draggable="true" tabindex="0" data-id="t2">🔧 Fix login bug</div>
+      <div class="item" draggable="true" tabindex="0" data-id="t3">⚙️ Integrate API</div>
+      <div class="item" draggable="true" tabindex="0" data-id="t4">📦 Prepare release</div>
+    </div>
+    <div class="hint">Tip: You can also focus an item and press <kbd>Enter</kbd> to pick/place (keyboard support).</div>
+  </div>
+
+  <div class="column">
+    <div class="col-title">
+      <strong>My Basket</strong>
+      <span class="meta">Tasks to do <span id="count" class="success">0</span></span>
+    </div>
+
+    <div id="basket" class="list" aria-label="Basket" tabindex="0">
+      <!-- dropped items appear here -->
+    </div>
+
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <button id="clearBtn" class="btn">Clear Basket</button>
+      <button id="resetBtn" class="btn" style="background:#22c55e">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Native HTML5 drag & drop with re-ordering and simple keyboard support */
+
+// Elements
+const available = document.getElementById('available');
+const basket = document.getElementById('basket');
+const countNode = document.getElementById('count');
+const clearBtn = document.getElementById('clearBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+let draggedEl = null;
+let keyboardPicked = null;
+
+// utility: update basket counter
+function updateCount() {
+  countNode.textContent = basket.querySelectorAll('.item').length;
+}
+
+// DRAG START
+document.addEventListener('dragstart', (e) => {
+  const target = e.target;
+  if (target && target.classList.contains('item')) {
+    draggedEl = target;
+    target.classList.add('dragging');
+    // we must set some data in dataTransfer for Firefox
+    e.dataTransfer.setData('text/plain', target.dataset.id || target.textContent);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+});
+
+// DRAG END
+document.addEventListener('dragend', (e) => {
+  if (draggedEl) draggedEl.classList.remove('dragging');
+  draggedEl = null;
+});
+
+// allow drop
+[available, basket].forEach(list => {
+  list.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    // show visual cue
+    list.classList.add('drag-over');
+    // re-order: find item under cursor and insert placeholder logic
+    const after = getDragAfterElement(list, e.clientY);
+    removePlaceholders(list);
+    const placeholder = document.createElement('div');
+    placeholder.className = 'placeholder';
+    if (after == null) list.appendChild(placeholder);
+    else list.insertBefore(placeholder, after);
+  });
+
+  list.addEventListener('dragleave', (e) => {
+    // remove highlight when leaving the list
+    list.classList.remove('drag-over');
+    removePlaceholders(list);
+  });
+
+  list.addEventListener('drop', (e) => {
+    e.preventDefault();
+    list.classList.remove('drag-over');
+    removePlaceholders(list);
+
+    // if drag from mouse
+    if (draggedEl) {
+      list.appendChild(draggedEl);
+      draggedEl.classList.remove('dragging');
+      draggedEl = null;
+    } else if (keyboardPicked) {
+      // keyboard-based drop
+      list.appendChild(keyboardPicked);
+      keyboardPicked.classList.remove('picked');
+      keyboardPicked = null;
+    }
+    updateCount();
+  });
+});
+
+// helper: remove placeholders
+function removePlaceholders(parent) {
+  Array.from(parent.querySelectorAll('.placeholder')).forEach(p => p.remove());
+}
+
+// helper: get element after which to insert (for reordering)
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.item:not(.dragging)')];
+
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > (closest.offset || Number.NEGATIVE_INFINITY)) {
+      return { offset, element: child };
+    } else return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+// CLICK-to-pick for accessibility / mobile fallback (basic)
+document.addEventListener('click', (e) => {
+  const item = e.target.closest('.item');
+  if (!item) return;
+
+  // if already picked via keyboard, place it into clicked list
+  if (keyboardPicked && keyboardPicked !== item) {
+    const parentList = item.closest('.list');
+    parentList.appendChild(keyboardPicked);
+    keyboardPicked.classList.remove('picked');
+    keyboardPicked = null;
+    updateCount();
+    return;
+  }
+});
+
+// KEYBOARD support: Enter to pick/place, Escape to cancel
+document.addEventListener('keydown', (e) => {
+  const focused = document.activeElement;
+  if (!focused || !focused.classList) return;
+
+  if (focused.classList.contains('item')) {
+    // Enter picks or places
+    if (e.key === 'Enter') {
+      if (!keyboardPicked) {
+        keyboardPicked = focused;
+        focused.classList.add('picked');
+      } else {
+        // place picked into same list after focused
+        const parent = focused.closest('.list');
+        parent.insertBefore(keyboardPicked, focused.nextSibling);
+        keyboardPicked.classList.remove('picked');
+        keyboardPicked = null;
+        updateCount();
+      }
+    } else if (e.key === 'Escape') {
+      if (keyboardPicked) {
+        keyboardPicked.classList.remove('picked');
+        keyboardPicked = null;
+      }
+    }
+  }
+});
+
+// Clear / Reset
+clearBtn.addEventListener('click', () => {
+  basket.innerHTML = '';
+  updateCount();
+});
+resetBtn.addEventListener('click', () => {
+  // move all items back to available in original order (simple approach)
+  const items = document.querySelectorAll('.item');
+  items.forEach(it => available.appendChild(it)); // will reorder as NodeList order
+  updateCount();
+});
+
+// initial count
+updateCount();
+</script>
+</body>
+</html>
